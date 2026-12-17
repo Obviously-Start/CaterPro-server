@@ -7,6 +7,9 @@ import { connectDB } from "./src/config/db.js";
 import { createAuth } from "./src/config/auth.js";
 import { toNodeHandler } from "better-auth/node";
 
+import { authenticate } from "./src/middleware/authenticate.js";
+import { authorize } from "./src/middleware/authorize.js";
+
 import categoryRoutes from "./src/routes/category.routes.js";
 
 dotenv.config();
@@ -25,7 +28,6 @@ app.use(
   })
 );
 
-// Better Auth handler will be initialized after MongoDB connects.
 let authHandler;
 
 app.all("/api/auth/*splat", (req, res, next) => {
@@ -56,6 +58,29 @@ app.get("/api/health", (req, res) => {
   });
 });
 
+// JWT Authentication Test
+app.get("/api/protected/me", authenticate, (req, res) => {
+  res.status(200).json({
+    success: true,
+    message: "Authentication successful.",
+    user: req.user,
+  });
+});
+
+// Admin-only Authorization Test
+app.get(
+  "/api/admin/test",
+  authenticate,
+  authorize("Admin"),
+  (req, res) => {
+    res.status(200).json({
+      success: true,
+      message: "Admin authorization successful.",
+    });
+  }
+);
+
+// Category Routes
 app.use("/api/categories", categoryRoutes);
 
 app.use((req, res) => {

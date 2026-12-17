@@ -14,9 +14,7 @@ export const createAuth = () => {
   const clientURL = process.env.CLIENT_URL || "http://localhost:3000";
 
   if (!authSecret || authSecret.length < 32) {
-    throw new Error(
-      "BETTER_AUTH_SECRET must be at least 32 characters long."
-    );
+    throw new Error("BETTER_AUTH_SECRET must be at least 32 characters.");
   }
 
   if (!authBaseURL) {
@@ -51,6 +49,16 @@ export const createAuth = () => {
       },
     },
 
-    plugins: [jwt()],
+    plugins: [
+      jwt({
+        jwt: {
+          definePayload: ({ user }) => ({
+            id: user.id,
+            email: user.email,
+            role: user.role,
+          }),
+        },
+      }),
+    ],
   });
 };

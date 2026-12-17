@@ -1,4 +1,3 @@
-
 import { MongoClient } from "mongodb";
 import dotenv from "dotenv";
 
@@ -43,3 +42,5 @@ export const getDB = () => {
 
   return database;
 };
+
+export const getMongoClient = () => client;

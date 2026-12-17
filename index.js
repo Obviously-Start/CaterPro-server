@@ -1,7 +1,12 @@
+
 import express from "express";
 import cors from "cors";
 import dotenv from "dotenv";
+
 import { connectDB } from "./src/config/db.js";
+import { createAuth } from "./src/config/auth.js";
+import { toNodeHandler } from "better-auth/node";
+
 import categoryRoutes from "./src/routes/category.routes.js";
 
 dotenv.config();
@@ -20,9 +25,22 @@ app.use(
   })
 );
 
+// Better Auth handler will be initialized after MongoDB connects.
+let authHandler;
+
+app.all("/api/auth/*splat", (req, res, next) => {
+  if (!authHandler) {
+    return res.status(503).json({
+      success: false,
+      message: "Authentication service is not ready.",
+    });
+  }
+
+  return authHandler(req, res, next);
+});
+
 app.use(express.json({ limit: "10mb" }));
 
-// Root API
 app.get("/", (req, res) => {
   res.status(200).json({
     success: true,
@@ -30,7 +48,6 @@ app.get("/", (req, res) => {
   });
 });
 
-// Health Check
 app.get("/api/health", (req, res) => {
   res.status(200).json({
     success: true,
@@ -39,10 +56,8 @@ app.get("/api/health", (req, res) => {
   });
 });
 
-// Category Routes
 app.use("/api/categories", categoryRoutes);
 
-// 404 Handler
 app.use((req, res) => {
   res.status(404).json({
     success: false,
@@ -50,7 +65,6 @@ app.use((req, res) => {
   });
 });
 
-// Global Error Handler
 app.use((err, req, res, next) => {
   console.error("Server Error:", err);
 
@@ -63,12 +77,15 @@ app.use((err, req, res, next) => {
   });
 });
 
-// Start Server
 const startServer = async () => {
   try {
     await connectDB();
 
+    const auth = createAuth();
+    authHandler = toNodeHandler(auth);
+
     app.listen(PORT, () => {
+      console.log("Better Auth initialized successfully.");
       console.log(`CaterPro server running on port ${PORT}`);
     });
   } catch (error) {

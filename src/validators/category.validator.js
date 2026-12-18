@@ -1,3 +1,4 @@
+
 import { z } from "zod";
 
 export const createCategorySchema = z.object({
@@ -13,5 +14,13 @@ export const createCategorySchema = z.object({
     .max(300, "Description cannot exceed 300 characters.")
     .optional(),
 
-  image: z.string().trim().url("Invalid image URL.").optional(),
+  image: z
+    .string()
+    .trim()
+    .url("Invalid image URL.")
+    .optional(),
+
+  isActive: z.boolean().optional(),
 });
+
+export const updateCategorySchema = createCategorySchema.partial();

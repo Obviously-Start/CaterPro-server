@@ -16,6 +16,7 @@ import categoryRoutes from "./src/routes/category.routes.js";
 
 import packageRoutes from "./src/routes/package.routes.js";
 
+import bookingRoutes from "./src/routes/booking.routes.js";
 
 dotenv.config();
 
@@ -89,7 +90,7 @@ app.get(
 // API routes
 app.use("/api/categories", categoryRoutes);
 app.use("/api/packages", packageRoutes);
-
+app.use("/api/bookings", bookingRoutes);
 // 404 and centralized error handling
 app.use(notFound);
 app.use(errorHandler);

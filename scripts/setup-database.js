@@ -97,6 +97,7 @@ const indexes = [
 
   // Reviews
   {
+    
     collection: "reviews",
     keys: { bookingId: 1, customerId: 1 },
     options: {
@@ -129,11 +130,10 @@ const setupDatabase = async () => {
     console.log("\nCreating MongoDB indexes...\n");
 
     for (const index of indexes) {
-      await db
-        .collection(index.collection)
-        .createIndex(index.keys, index.options);
-
-      console.log(`Created: ${index.options.name}`);
+     await db.collection("reviews").createIndex(
+  { bookingId: 1, customerId: 1 },
+  { unique: true }
+);
     }
 
     console.log("\nAll database indexes created successfully.");

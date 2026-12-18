@@ -18,6 +18,8 @@ import packageRoutes from "./src/routes/package.routes.js";
 
 import bookingRoutes from "./src/routes/booking.routes.js";
 
+import reviewRoutes from "./src/routes/review.routes.js";
+
 dotenv.config();
 
 const app = express();
@@ -91,6 +93,7 @@ app.get(
 app.use("/api/categories", categoryRoutes);
 app.use("/api/packages", packageRoutes);
 app.use("/api/bookings", bookingRoutes);
+app.use("/api/reviews", reviewRoutes);
 // 404 and centralized error handling
 app.use(notFound);
 app.use(errorHandler);

@@ -9,6 +9,8 @@ import { toNodeHandler } from "better-auth/node";
 
 import { authenticate } from "./src/middleware/authenticate.js";
 import { authorize } from "./src/middleware/authorize.js";
+import { notFound } from "./src/middleware/notFound.js";
+import { errorHandler } from "./src/middleware/errorHandler.js";
 
 import categoryRoutes from "./src/routes/category.routes.js";
 
@@ -43,6 +45,7 @@ app.all("/api/auth/*splat", (req, res, next) => {
 
 app.use(express.json({ limit: "10mb" }));
 
+// Server health
 app.get("/", (req, res) => {
   res.status(200).json({
     success: true,
@@ -58,7 +61,7 @@ app.get("/api/health", (req, res) => {
   });
 });
 
-// JWT Authentication Test
+// Protected user route
 app.get("/api/protected/me", authenticate, (req, res) => {
   res.status(200).json({
     success: true,
@@ -67,7 +70,7 @@ app.get("/api/protected/me", authenticate, (req, res) => {
   });
 });
 
-// Admin-only Authorization Test
+// Admin authorization test
 app.get(
   "/api/admin/test",
   authenticate,
@@ -80,27 +83,12 @@ app.get(
   }
 );
 
-// Category Routes
+// API routes
 app.use("/api/categories", categoryRoutes);
 
-app.use((req, res) => {
-  res.status(404).json({
-    success: false,
-    message: "API route not found.",
-  });
-});
-
-app.use((err, req, res, next) => {
-  console.error("Server Error:", err);
-
-  res.status(err.status || 500).json({
-    success: false,
-    message:
-      process.env.NODE_ENV === "production"
-        ? "Internal server error."
-        : err.message || "Something went wrong.",
-  });
-});
+// 404 and centralized error handling
+app.use(notFound);
+app.use(errorHandler);
 
 const startServer = async () => {
   try {

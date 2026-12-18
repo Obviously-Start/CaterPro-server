@@ -14,6 +14,9 @@ import { errorHandler } from "./src/middleware/errorHandler.js";
 
 import categoryRoutes from "./src/routes/category.routes.js";
 
+import packageRoutes from "./src/routes/package.routes.js";
+
+
 dotenv.config();
 
 const app = express();
@@ -85,6 +88,7 @@ app.get(
 
 // API routes
 app.use("/api/categories", categoryRoutes);
+app.use("/api/packages", packageRoutes);
 
 // 404 and centralized error handling
 app.use(notFound);

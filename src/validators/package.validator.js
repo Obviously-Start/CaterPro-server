@@ -31,33 +31,37 @@ const menuItemSchema = z.object({
     .optional(),
 });
 
-export const createPackageSchema = z
-  .object({
-    name: z.string().trim().min(3).max(100),
+// Base schema without refinements
+const packageFieldsSchema = z.object({
+  name: z.string().trim().min(3).max(100),
 
-    description: z.string().trim().min(20).max(2000),
+  description: z.string().trim().min(20).max(2000),
 
-    categoryId: objectIdSchema,
+  categoryId: objectIdSchema,
 
-    pricePerPerson: z.number().positive(),
+  pricePerPerson: z.number().positive(),
 
-    minGuests: z.number().int().min(1),
+  minGuests: z.number().int().min(1),
 
-    maxGuests: z.number().int().min(1),
+  maxGuests: z.number().int().min(1),
 
-    images: z.array(z.string().url()).min(1).max(10),
+  images: z.array(z.string().url()).min(1).max(10),
 
-    menuItems: z.array(menuItemSchema).min(1),
+  menuItems: z.array(menuItemSchema).min(1).max(100),
+});
 
-    isActive: z.boolean().optional(),
-  })
+// Create package validation
+export const createPackageSchema = packageFieldsSchema
+  .strict()
   .refine((data) => data.maxGuests >= data.minGuests, {
     message: "Maximum guests must be greater than or equal to minimum guests.",
     path: ["maxGuests"],
   });
 
-export const updatePackageSchema = createPackageSchema
+// Update package validation
+export const updatePackageSchema = packageFieldsSchema
   .partial()
+  .strict()
   .refine(
     (data) =>
       data.minGuests === undefined ||

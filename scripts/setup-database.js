@@ -1,5 +1,9 @@
 
-import { connectDB, getDB, getMongoClient } from "../src/config/db.js";
+import {
+  connectDB,
+  getDB,
+  getMongoClient,
+} from "../src/config/db.js";
 
 const setupDatabase = async () => {
   try {
@@ -9,7 +13,10 @@ const setupDatabase = async () => {
 
     console.log("Creating database indexes...");
 
-    // Categories
+    // ==============================
+    // 1. Categories Indexes
+    // ==============================
+
     await db.collection("categories").createIndex(
       { slug: 1 },
       { unique: true }
@@ -20,7 +27,10 @@ const setupDatabase = async () => {
       name: 1,
     });
 
-    // Packages
+    // ==============================
+    // 2. Packages Indexes
+    // ==============================
+
     await db.collection("packages").createIndex(
       { slug: 1 },
       { unique: true }
@@ -41,7 +51,10 @@ const setupDatabase = async () => {
       isActive: 1,
     });
 
-    // Bookings
+    // ==============================
+    // 3. Bookings Indexes
+    // ==============================
+
     await db.collection("bookings").createIndex({
       customerId: 1,
       createdAt: -1,
@@ -62,7 +75,10 @@ const setupDatabase = async () => {
       packageId: 1,
     });
 
-    // Payments
+    // ==============================
+    // 4. Payments Indexes
+    // ==============================
+
     await db.collection("payments").createIndex({
       bookingId: 1,
       status: 1,
@@ -70,15 +86,24 @@ const setupDatabase = async () => {
 
     await db.collection("payments").createIndex(
       { stripeSessionId: 1 },
-      { unique: true, sparse: true }
+      {
+        unique: true,
+        sparse: true,
+      }
     );
 
     await db.collection("payments").createIndex(
       { transactionId: 1 },
-      { unique: true, sparse: true }
+      {
+        unique: true,
+        sparse: true,
+      }
     );
 
-    // Reviews
+    // ==============================
+    // 5. Reviews Indexes
+    // ==============================
+
     await db.collection("reviews").createIndex(
       {
         bookingId: 1,
@@ -97,10 +122,35 @@ const setupDatabase = async () => {
       createdAt: -1,
     });
 
+    // ==============================
+    // 6. Manager Applications Indexes
+    // ==============================
+
+    await db.collection("managerApplications").createIndex(
+      { userId: 1 },
+      {
+        unique: true,
+        partialFilterExpression: {
+          status: "Pending",
+        },
+      }
+    );
+
+    await db.collection("managerApplications").createIndex({
+      status: 1,
+      createdAt: -1,
+    });
+
     console.log("All database indexes created successfully.");
+
   } catch (error) {
-    console.error("Database index setup failed:", error.message);
+    console.error(
+      "Database index setup failed:",
+      error.message
+    );
+
     process.exitCode = 1;
+
   } finally {
     await getMongoClient().close();
   }

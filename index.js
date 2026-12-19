@@ -21,6 +21,9 @@ import bookingRoutes from "./src/routes/booking.routes.js";
 import reviewRoutes from "./src/routes/review.routes.js";
 
 import managerRoutes from "./src/routes/manager.routes.js";
+
+import userRoutes from "./src/routes/user.routes.js";
+
 dotenv.config();
 
 const app = express();
@@ -96,6 +99,7 @@ app.use("/api/packages", packageRoutes);
 app.use("/api/bookings", bookingRoutes);
 app.use("/api/reviews", reviewRoutes);
 app.use("/api/managers", managerRoutes);
+app.use("/api/users", userRoutes);
 
 // 404 and centralized error handling
 app.use(notFound);

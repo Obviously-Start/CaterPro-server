@@ -55,16 +55,25 @@ export const createAuth = () => {
 
     socialProviders,
 
-    user: {
-      additionalFields: {
-        role: {
-          type: "string",
-          required: false,
-          defaultValue: "Customer",
-          input: false,
-        },
-      },
+   
+user: {
+  additionalFields: {
+    role: {
+      type: "string",
+      required: false,
+      defaultValue: "Customer",
+      input: false,
     },
+
+    isActive: {
+      type: "boolean",
+      required: false,
+      defaultValue: true,
+      input: false,
+    },
+  },
+},
+
 
     plugins: [
       jwt({

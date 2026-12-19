@@ -1,4 +1,10 @@
-import { jwtVerify, createRemoteJWKSet } from "jose";
+
+import {
+  jwtVerify,
+  createRemoteJWKSet,
+} from "jose";
+
+import { getDB } from "../config/db.js";
 
 const authBaseURL = process.env.BETTER_AUTH_URL;
 
@@ -19,7 +25,7 @@ export const authenticate = async (req, res, next) => {
     if (!authHeader || !authHeader.startsWith("Bearer ")) {
       return res.status(401).json({
         success: false,
-        message: "Authentication required. Please provide a Bearer token.",
+        message: "Authentication required.",
       });
     }
 
@@ -37,22 +43,45 @@ export const authenticate = async (req, res, next) => {
       audience: issuer,
     });
 
-    if (!payload.sub || !payload.id || !payload.role) {
+    if (!payload.sub || !payload.id) {
       return res.status(401).json({
         success: false,
         message: "Invalid authentication token.",
       });
     }
 
-    req.user = {
+    // Always check the latest user data from MongoDB
+    const user = await getDB().collection("user").findOne({
       id: payload.id,
-      email: payload.email,
-      role: payload.role,
+    });
+
+    if (!user) {
+      return res.status(401).json({
+        success: false,
+        message: "User account not found.",
+      });
+    }
+
+    if (user.isActive === false) {
+      return res.status(403).json({
+        success: false,
+        message: "Your account has been deactivated.",
+      });
+    }
+
+    req.user = {
+      id: user.id,
+      email: user.email,
+      role: user.role || "Customer",
+      name: user.name,
     };
 
     next();
   } catch (error) {
-    console.error("JWT verification failed:", error.message);
+    console.error(
+      "Authentication failed:",
+      error.message
+    );
 
     return res.status(401).json({
       success: false,

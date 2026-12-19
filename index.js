@@ -26,6 +26,8 @@ import userRoutes from "./src/routes/user.routes.js";
 
 import adminCatalogRoutes from "./src/routes/adminCatalog.routes.js";
 
+import adminManagementRoutes from "./src/routes/adminManagement.routes.js";
+
 
 
 dotenv.config();
@@ -106,7 +108,7 @@ app.use("/api/reviews", reviewRoutes);
 app.use("/api/managers", managerRoutes);
 app.use("/api/users", userRoutes);
 app.use("/api/admin/catalog", adminCatalogRoutes);
-
+app.use("/api/admin/management", adminManagementRoutes);
 
 // 404 and centralized error handling
 app.use(notFound);

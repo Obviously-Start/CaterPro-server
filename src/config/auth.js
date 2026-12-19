@@ -11,14 +11,29 @@ dotenv.config();
 export const createAuth = () => {
   const authSecret = process.env.BETTER_AUTH_SECRET;
   const authBaseURL = process.env.BETTER_AUTH_URL;
-  const clientURL = process.env.CLIENT_URL || "http://localhost:3000";
+  const clientURL =
+    process.env.CLIENT_URL || "http://localhost:3000";
+
+  const googleClientId = process.env.GOOGLE_CLIENT_ID;
+  const googleClientSecret = process.env.GOOGLE_CLIENT_SECRET;
 
   if (!authSecret || authSecret.length < 32) {
-    throw new Error("BETTER_AUTH_SECRET must be at least 32 characters.");
+    throw new Error(
+      "BETTER_AUTH_SECRET must be at least 32 characters long."
+    );
   }
 
   if (!authBaseURL) {
     throw new Error("BETTER_AUTH_URL is missing in .env");
+  }
+
+  const socialProviders = {};
+
+  if (googleClientId && googleClientSecret) {
+    socialProviders.google = {
+      clientId: googleClientId,
+      clientSecret: googleClientSecret,
+    };
   }
 
   return betterAuth({
@@ -37,6 +52,8 @@ export const createAuth = () => {
       minPasswordLength: 8,
       maxPasswordLength: 128,
     },
+
+    socialProviders,
 
     user: {
       additionalFields: {

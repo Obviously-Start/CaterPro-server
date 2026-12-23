@@ -11,8 +11,9 @@ dotenv.config();
 export const createAuth = () => {
   const authSecret = process.env.BETTER_AUTH_SECRET;
   const authBaseURL = process.env.BETTER_AUTH_URL;
+
   const clientURL =
-    process.env.CLIENT_URL || "http://localhost:3000";
+    process.env.CLIENT_URL || "https://caterpro.netlify.app";
 
   const googleClientId = process.env.GOOGLE_CLIENT_ID;
   const googleClientSecret = process.env.GOOGLE_CLIENT_SECRET;
@@ -24,8 +25,15 @@ export const createAuth = () => {
   }
 
   if (!authBaseURL) {
-    throw new Error("BETTER_AUTH_URL is missing in .env");
+    throw new Error("BETTER_AUTH_URL is missing in environment variables.");
   }
+
+  const trustedOrigins = [
+    clientURL,
+    "https://caterpro.netlify.app",
+    "http://localhost:3000",
+    "http://127.0.0.1:3000",
+  ];
 
   const socialProviders = {};
 
@@ -38,10 +46,11 @@ export const createAuth = () => {
 
   return betterAuth({
     appName: "CaterPro",
+
     baseURL: authBaseURL,
     secret: authSecret,
 
-    trustedOrigins: [clientURL],
+    trustedOrigins: [...new Set(trustedOrigins)],
 
     database: mongodbAdapter(getDB(), {
       client: getMongoClient(),
@@ -55,25 +64,22 @@ export const createAuth = () => {
 
     socialProviders,
 
-   
-user: {
-  additionalFields: {
-    role: {
-      type: "string",
-      required: false,
-      defaultValue: "Customer",
-      input: false,
+    user: {
+      additionalFields: {
+        role: {
+          type: "string",
+          required: false,
+          defaultValue: "Customer",
+          input: false,
+        },
+        isActive: {
+          type: "boolean",
+          required: false,
+          defaultValue: true,
+          input: false,
+        },
+      },
     },
-
-    isActive: {
-      type: "boolean",
-      required: false,
-      defaultValue: true,
-      input: false,
-    },
-  },
-},
-
 
     plugins: [
       jwt({

@@ -1,10 +1,7 @@
-
-import {
-  jwtVerify,
-  createRemoteJWKSet,
-} from "jose";
+import { jwtVerify, createRemoteJWKSet } from "jose";
 
 import { getDB } from "../config/db.js";
+import { userFilter } from "../utils/userFilter.js";
 
 const authBaseURL = process.env.BETTER_AUTH_URL;
 
@@ -14,9 +11,7 @@ if (!authBaseURL) {
 
 const issuer = authBaseURL.replace(/\/+$/, "");
 
-const JWKS = createRemoteJWKSet(
-  new URL(`${issuer}/api/auth/jwks`)
-);
+const JWKS = createRemoteJWKSet(new URL(`${issuer}/api/auth/jwks`));
 
 export const authenticate = async (req, res, next) => {
   try {
@@ -51,9 +46,9 @@ export const authenticate = async (req, res, next) => {
     }
 
     // Always check the latest user data from MongoDB
-    const user = await getDB().collection("user").findOne({
-      id: payload.id,
-    });
+    const user = await getDB()
+      .collection("user")
+      .findOne(userFilter(payload.id));
 
     if (!user) {
       return res.status(401).json({
@@ -70,7 +65,7 @@ export const authenticate = async (req, res, next) => {
     }
 
     req.user = {
-      id: user.id,
+      id: payload.id,
       email: user.email,
       role: user.role || "Customer",
       name: user.name,
@@ -78,10 +73,7 @@ export const authenticate = async (req, res, next) => {
 
     next();
   } catch (error) {
-    console.error(
-      "Authentication failed:",
-      error.message
-    );
+    console.error("Authentication failed:", error.message);
 
     return res.status(401).json({
       success: false,

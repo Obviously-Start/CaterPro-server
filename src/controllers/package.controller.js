@@ -10,12 +10,54 @@ import {
 
 export const getPackages = async (req, res, next) => {
   try {
-    const packages = await getAllActivePackages();
+    const { search, category, minPrice, maxPrice, sort, page, limit } =
+      req.query;
+
+    const min = minPrice === undefined ? undefined : Number(minPrice);
+    const max = maxPrice === undefined ? undefined : Number(maxPrice);
+
+    if (
+      (min !== undefined && (!Number.isFinite(min) || min < 0)) ||
+      (max !== undefined && (!Number.isFinite(max) || max < 0)) ||
+      (min !== undefined && max !== undefined && min > max)
+    ) {
+      return res.status(400).json({
+        success: false,
+        message: "Invalid package price range.",
+      });
+    }
+
+    if (
+      category &&
+      !/^[a-f\d]{24}$/i.test(String(category))
+    ) {
+      return res.status(400).json({
+        success: false,
+        message: "Invalid category ID.",
+      });
+    }
+
+    const result = await getAllActivePackages({
+      search: String(search || "").slice(0, 100),
+      category: String(category || ""),
+      minPrice: min,
+      maxPrice: max,
+      sort: ["newest", "price-low", "price-high"].includes(sort)
+        ? sort
+        : "newest",
+      page: Number(page) || 1,
+      limit: Number(limit) || 9,
+    });
 
     res.status(200).json({
       success: true,
-      total: packages.length,
-      data: packages,
+      total: result.total,
+      pagination: {
+        currentPage: result.page,
+        totalPages: result.totalPages,
+        limit: result.limit,
+      },
+      data: result.packages,
     });
   } catch (error) {
     next(error);

@@ -1,4 +1,3 @@
-
 import { ObjectId } from "mongodb";
 import { getDB } from "../config/db.js";
 
@@ -25,10 +24,7 @@ export const createReview = async (data, customerId) => {
   });
 
   if (!booking) {
-    throw createError(
-      "Only your completed bookings can be reviewed.",
-      404
-    );
+    throw createError("Only your completed bookings can be reviewed.", 404);
   }
 
   const existingReview = await getReviews().findOne({
@@ -37,10 +33,7 @@ export const createReview = async (data, customerId) => {
   });
 
   if (existingReview) {
-    throw createError(
-      "You have already reviewed this booking.",
-      409
-    );
+    throw createError("You have already reviewed this booking.", 409);
   }
 
   const review = {
@@ -59,11 +52,7 @@ export const createReview = async (data, customerId) => {
   // Recalculate package rating
   const ratingResult = await getReviews()
     .aggregate([
-      {
-        $match: {
-          packageId: booking.packageId,
-        },
-      },
+      { $match: { packageId: booking.packageId } },
       {
         $group: {
           _id: "$packageId",
@@ -79,9 +68,7 @@ export const createReview = async (data, customerId) => {
       { _id: booking.packageId },
       {
         $set: {
-          averageRating: Number(
-            ratingResult[0].averageRating.toFixed(1)
-          ),
+          averageRating: Number(ratingResult[0].averageRating.toFixed(1)),
           totalReviews: ratingResult[0].totalReviews,
           updatedAt: new Date(),
         },
@@ -103,21 +90,25 @@ export const getPackageReviews = async (packageId) => {
 
   return getReviews()
     .aggregate([
+      { $match: { packageId: new ObjectId(packageId) } },
+      { $sort: { createdAt: -1 } },
       {
-        $match: {
-          packageId: new ObjectId(packageId),
-        },
-      },
-      {
-        $sort: {
-          createdAt: -1,
+        $addFields: {
+          customerObjectId: {
+            $convert: {
+              input: "$customerId",
+              to: "objectId",
+              onError: null,
+              onNull: null,
+            },
+          },
         },
       },
       {
         $lookup: {
           from: "user",
-          localField: "customerId",
-          foreignField: "id",
+          localField: "customerObjectId",
+          foreignField: "_id",
           as: "customer",
         },
       },
@@ -134,9 +125,7 @@ export const getPackageReviews = async (packageId) => {
           rating: 1,
           comment: 1,
           createdAt: 1,
-          customerName: {
-            $ifNull: ["$customer.name", "Customer"],
-          },
+          customerName: { $ifNull: ["$customer.name", "Customer"] },
         },
       },
     ])
@@ -145,8 +134,5 @@ export const getPackageReviews = async (packageId) => {
 
 // Get reviews written by a customer
 export const getCustomerReviews = async (customerId) => {
-  return getReviews()
-    .find({ customerId })
-    .sort({ createdAt: -1 })
-    .toArray();
+  return getReviews().find({ customerId }).sort({ createdAt: -1 }).toArray();
 };

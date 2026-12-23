@@ -4,8 +4,7 @@ import { getDB } from "../config/db.js";
 
 const collectionName = "bookings";
 
-const getCollection = () =>
-  getDB().collection(collectionName);
+const getCollection = () => getDB().collection(collectionName);
 
 const createError = (message, status = 400) => {
   const error = new Error(message);
@@ -15,6 +14,10 @@ const createError = (message, status = 400) => {
 
 export const createBooking = async (data, customerId) => {
   const db = getDB();
+
+  if (!ObjectId.isValid(data.packageId)) {
+    throw createError("Invalid package ID.");
+  }
 
   const packageData = await db.collection("packages").findOne({
     _id: new ObjectId(data.packageId),
@@ -34,16 +37,28 @@ export const createBooking = async (data, customerId) => {
     );
   }
 
+  const eventDate = new Date(data.eventDate);
+
+  if (
+    Number.isNaN(eventDate.getTime()) ||
+    eventDate <= new Date()
+  ) {
+    throw createError("Event date must be in the future.");
+  }
+
+  // Always calculate the final amount on the backend.
   const totalAmount =
-    packageData.pricePerPerson * data.guestCount;
+    Number(packageData.pricePerPerson) * Number(data.guestCount);
 
   const booking = {
     customerId,
     managerId: packageData.managerId,
     packageId: packageData._id,
 
+    // Preserve package information for historical bookings.
     packageSnapshot: {
       name: packageData.name,
+      description: packageData.description,
       pricePerPerson: packageData.pricePerPerson,
       categoryId: packageData.categoryId,
       menuItems: packageData.menuItems,
@@ -51,14 +66,15 @@ export const createBooking = async (data, customerId) => {
     },
 
     eventType: data.eventType,
-    eventDate: data.eventDate,
+    eventDate,
     eventLocation: data.eventLocation,
     guestCount: data.guestCount,
     specialRequests: data.specialRequests || "",
 
     totalAmount,
+
     status: "Pending",
-    paymentStatus: "Unpaid",
+    paymentStatus: "Pending",
 
     createdAt: new Date(),
     updatedAt: new Date(),

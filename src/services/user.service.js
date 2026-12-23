@@ -1,5 +1,5 @@
-
 import { getDB } from "../config/db.js";
+import { userFilter } from "../utils/userFilter.js";
 
 const getUsers = () => getDB().collection("user");
 
@@ -42,8 +42,7 @@ export const getAllUsers = async ({
     getUsers()
       .find(filter)
       .project({
-        _id: 0,
-        id: 1,
+        _id: 1,
         name: 1,
         email: 1,
         image: 1,
@@ -64,6 +63,7 @@ export const getAllUsers = async ({
   return {
     users: users.map((user) => ({
       ...user,
+      id: String(user._id),
       isActive: user.isActive !== false,
     })),
     pagination: {
@@ -75,11 +75,7 @@ export const getAllUsers = async ({
   };
 };
 
-export const updateUserStatus = async (
-  targetUserId,
-  adminId,
-  isActive
-) => {
+export const updateUserStatus = async (targetUserId, adminId, isActive) => {
   if (targetUserId === adminId) {
     const error = new Error(
       "You cannot deactivate or change your own account status."
@@ -88,9 +84,7 @@ export const updateUserStatus = async (
     throw error;
   }
 
-  const user = await getUsers().findOne({
-    id: targetUserId,
-  });
+  const user = await getUsers().findOne(userFilter(targetUserId));
 
   if (!user) {
     const error = new Error("User not found.");
@@ -106,15 +100,12 @@ export const updateUserStatus = async (
     throw error;
   }
 
-  await getUsers().updateOne(
-    { id: targetUserId },
-    {
-      $set: {
-        isActive,
-        updatedAt: new Date(),
-      },
-    }
-  );
+  await getUsers().updateOne(userFilter(targetUserId), {
+    $set: {
+      isActive,
+      updatedAt: new Date(),
+    },
+  });
 
   return {
     id: targetUserId,

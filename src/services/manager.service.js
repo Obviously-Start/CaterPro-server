@@ -1,9 +1,8 @@
-
 import { ObjectId } from "mongodb";
 import { getDB } from "../config/db.js";
+import { userFilter } from "../utils/userFilter.js";
 
-const applications = () =>
-  getDB().collection("managerApplications");
+const applications = () => getDB().collection("managerApplications");
 
 const createError = (message, status = 400) => {
   const error = new Error(message);
@@ -15,19 +14,14 @@ const createError = (message, status = 400) => {
 export const submitManagerApplication = async (data, userId) => {
   const db = getDB();
 
-  const user = await db.collection("user").findOne({
-    id: userId,
-  });
+  const user = await db.collection("user").findOne(userFilter(userId));
 
   if (!user) {
     throw createError("User account not found.", 404);
   }
 
   if (user.role !== "Customer") {
-    throw createError(
-      "Only customers can apply for manager access.",
-      403
-    );
+    throw createError("Only customers can apply for manager access.", 403);
   }
 
   const existingApplication = await applications().findOne({
@@ -36,10 +30,7 @@ export const submitManagerApplication = async (data, userId) => {
   });
 
   if (existingApplication) {
-    throw createError(
-      "You already have a pending manager application.",
-      409
-    );
+    throw createError("You already have a pending manager application.", 409);
   }
 
   const application = {
@@ -68,10 +59,7 @@ export const submitManagerApplication = async (data, userId) => {
 export const getManagerApplications = async (status) => {
   const filter = status ? { status } : {};
 
-  return applications()
-    .find(filter)
-    .sort({ createdAt: -1 })
-    .toArray();
+  return applications().find(filter).sort({ createdAt: -1 }).toArray();
 };
 
 // Admin approves or rejects an application
@@ -93,16 +81,13 @@ export const decideManagerApplication = async (
   });
 
   if (!application) {
-    throw createError(
-      "Pending manager application not found.",
-      404
-    );
+    throw createError("Pending manager application not found.", 404);
   }
 
   if (decision === "Approved") {
     const userUpdate = await db.collection("user").updateOne(
       {
-        id: application.userId,
+        ...userFilter(application.userId),
         role: "Customer",
       },
       {
@@ -144,10 +129,7 @@ export const decideManagerApplication = async (
   );
 
   if (result.modifiedCount !== 1) {
-    throw createError(
-      "Application was already processed.",
-      409
-    );
+    throw createError("Application was already processed.", 409);
   }
 
   return {

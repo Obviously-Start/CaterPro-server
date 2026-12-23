@@ -6,11 +6,16 @@ import { createPackageSchema } from "../validators/package.validator.js";
 
 const collectionName = "packages";
 
-const getPackagesCollection = () => {
-  return getDB().collection(collectionName);
-};
+const getPackagesCollection = () =>
+  getDB().collection(collectionName);
 
 const validateCategory = async (categoryId) => {
+  if (!ObjectId.isValid(categoryId)) {
+    const error = new Error("Invalid category ID.");
+    error.status = 400;
+    throw error;
+  }
+
   const category = await getDB().collection("categories").findOne({
     _id: new ObjectId(categoryId),
     isActive: true,
@@ -23,15 +28,78 @@ const validateCategory = async (categoryId) => {
   }
 };
 
-const createUniqueSlug = (name) => {
-  return `${slugify(name)}-${new ObjectId().toString().slice(-6)}`;
-};
+const createUniqueSlug = (name) =>
+  `${slugify(name)}-${new ObjectId().toString().slice(-6)}`;
 
-export const getAllActivePackages = async () => {
-  return getPackagesCollection()
-    .find({ isActive: true })
-    .sort({ createdAt: -1 })
-    .toArray();
+export const getAllActivePackages = async ({
+  search = "",
+  category = "",
+  minPrice,
+  maxPrice,
+  sort = "newest",
+  page = 1,
+  limit = 9,
+} = {}) => {
+  const filter = { isActive: true };
+
+  if (search.trim()) {
+    const escaped = search.trim().replace(
+      /[.*+?^${}()|[\]\\]/g,
+      "\\$&"
+    );
+
+    filter.name = {
+      $regex: escaped,
+      $options: "i",
+    };
+  }
+
+  if (category && ObjectId.isValid(category)) {
+    filter.categoryId = new ObjectId(category);
+  }
+
+  if (minPrice !== undefined || maxPrice !== undefined) {
+    filter.pricePerPerson = {};
+
+    if (minPrice !== undefined) {
+      filter.pricePerPerson.$gte = minPrice;
+    }
+
+    if (maxPrice !== undefined) {
+      filter.pricePerPerson.$lte = maxPrice;
+    }
+  }
+
+  const sortOptions = {
+    newest: { createdAt: -1 },
+    "price-low": { pricePerPerson: 1 },
+    "price-high": { pricePerPerson: -1 },
+  };
+
+  const currentPage = Math.max(1, Number(page) || 1);
+  const pageLimit = Math.min(30, Math.max(1, Number(limit) || 9));
+  const skip = (currentPage - 1) * pageLimit;
+
+  const collection = getPackagesCollection();
+
+  const [packages, total] = await Promise.all([
+    collection
+      .find(filter)
+      .sort(sortOptions[sort] || sortOptions.newest)
+      .skip(skip)
+      .limit(pageLimit)
+      .toArray(),
+
+    collection.countDocuments(filter),
+  ]);
+
+  return {
+    packages,
+    total,
+    page: currentPage,
+    limit: pageLimit,
+    totalPages: Math.ceil(total / pageLimit),
+  };
 };
 
 export const getPackageById = async (id) => {
@@ -45,10 +113,7 @@ export const getPackageById = async (id) => {
 
 export const getManagerPackages = async (managerId) => {
   return getPackagesCollection()
-    .find({
-      managerId,
-      isActive: true,
-    })
+    .find({ managerId, isActive: true })
     .sort({ createdAt: -1 })
     .toArray();
 };
@@ -100,15 +165,15 @@ export const updatePackage = async (id, data, managerId) => {
   };
 
   const validation = createPackageSchema.safeParse({
-     name: mergedData.name,
-      description: mergedData.description,
-      categoryId: mergedData.categoryId.toString(),
-      pricePerPerson: mergedData.pricePerPerson,
-      minGuests: mergedData.minGuests,
-      maxGuests: mergedData.maxGuests,
-      images: mergedData.images,
-      menuItems: mergedData.menuItems,
-    });
+    name: mergedData.name,
+    description: mergedData.description,
+    categoryId: String(mergedData.categoryId),
+    pricePerPerson: mergedData.pricePerPerson,
+    minGuests: mergedData.minGuests,
+    maxGuests: mergedData.maxGuests,
+    images: mergedData.images,
+    menuItems: mergedData.menuItems,
+  });
 
   if (!validation.success) {
     const error = new Error("Package update validation failed.");
@@ -138,9 +203,7 @@ export const updatePackage = async (id, data, managerId) => {
       managerId,
       isActive: true,
     },
-    {
-      $set: updates,
-    }
+    { $set: updates }
   );
 
   return collection.findOne({ _id: packageId });

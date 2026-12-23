@@ -46,7 +46,6 @@ export const createAuth = () => {
 
   return betterAuth({
     appName: "CaterPro",
-
     baseURL: authBaseURL,
     secret: authSecret,
 
@@ -78,6 +77,14 @@ export const createAuth = () => {
           defaultValue: true,
           input: false,
         },
+      },
+    },
+
+    advanced: {
+      defaultCookieAttributes: {
+        sameSite: "none",
+        secure: true,
+        httpOnly: true,
       },
     },
 

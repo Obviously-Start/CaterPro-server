@@ -9,7 +9,7 @@ The server provides authentication, authorization, catering package management, 
 
 ## Live API
 
-https://YOUR-SERVER-DOMAIN
+https://caterpro-server-erra.onrender.com
 
 ## Technology Stack
 
@@ -93,6 +93,28 @@ GET /api/health
 - `/api/admin/catalog`
 - `/api/admin/management`
 - `/api/ai`
+
+
+## Deployment
+
+- Hosting: Render
+- Database: MongoDB Atlas
+
+## Environment Variables
+
+- PORT
+- NODE_ENV
+- CLIENT_URL
+- MONGODB_URI
+- DB_NAME
+- BETTER_AUTH_URL
+- BETTER_AUTH_SECRET
+- GOOGLE_CLIENT_ID
+- GOOGLE_CLIENT_SECRET
+- GEMINI_API_KEY
+- SSL_STORE_ID
+- SSL_STORE_PASSWORD
+- SSL_IS_LIVE
 
 ## License
 

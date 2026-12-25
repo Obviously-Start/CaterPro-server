@@ -4,6 +4,7 @@ import { authenticate } from "../middleware/authenticate.js";
 import { authorize } from "../middleware/authorize.js";
 import { validate } from "../middleware/validate.js";
 import { getDB } from "../config/db.js";
+import { userFilter } from "../utils/userFilter.js";
 import { updateUserStatusSchema } from "../validators/user.validator.js";
 import {
   getAllUsersController,
@@ -23,17 +24,19 @@ router.patch(
   updateUserStatusController
 );
 
+// Admin-only role management
 router.patch("/:id/role", async (req, res, next) => {
   try {
     const { id } = req.params;
     const { role } = req.body || {};
 
-    const allowedRoles = ["Customer", "Manager", "Admin"];
+    // Admin cannot be assigned through this endpoint.
+    const allowedRoles = ["Customer", "Manager"];
 
     if (!id || !allowedRoles.includes(role)) {
       return res.status(400).json({
         success: false,
-        message: "Invalid user ID or role.",
+        message: "Only Customer and Manager roles are allowed.",
       });
     }
 
@@ -45,8 +48,9 @@ router.patch("/:id/role", async (req, res, next) => {
     }
 
     const users = getDB().collection("user");
+    const filter = userFilter(id);
 
-    const targetUser = await users.findOne({ id });
+    const targetUser = await users.findOne(filter);
 
     if (!targetUser) {
       return res.status(404).json({
@@ -55,16 +59,27 @@ router.patch("/:id/role", async (req, res, next) => {
       });
     }
 
-    if (targetUser.role === "Admin" && role !== "Admin") {
+    if (targetUser.role === "Admin") {
       return res.status(403).json({
         success: false,
-        message: "Admin role cannot be removed through this action.",
+        message: "Admin role cannot be changed.",
+      });
+    }
+
+    if (targetUser.role === role) {
+      return res.status(200).json({
+        success: true,
+        message: `User already has ${role} role.`,
+        data: {
+          id,
+          role,
+        },
       });
     }
 
     const result = await users.updateOne(
       {
-        id,
+        ...filter,
         role: targetUser.role,
       },
       {
@@ -78,7 +93,7 @@ router.patch("/:id/role", async (req, res, next) => {
     if (!result.modifiedCount) {
       return res.status(409).json({
         success: false,
-        message: "User role could not be updated.",
+        message: "User role could not be updated. Please refresh.",
       });
     }
 

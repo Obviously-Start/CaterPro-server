@@ -13,10 +13,7 @@ const setupDatabase = async () => {
 
     console.log("Creating database indexes...");
 
-    // ==============================
-    // 1. Categories Indexes
-    // ==============================
-
+  
     await db.collection("categories").createIndex(
       { slug: 1 },
       { unique: true }
@@ -27,10 +24,7 @@ const setupDatabase = async () => {
       name: 1,
     });
 
-    // ==============================
-    // 2. Packages Indexes
-    // ==============================
-
+    
     await db.collection("packages").createIndex(
       { slug: 1 },
       { unique: true }
@@ -51,9 +45,7 @@ const setupDatabase = async () => {
       isActive: 1,
     });
 
-    // ==============================
-    // 3. Bookings Indexes
-    // ==============================
+
 
     await db.collection("bookings").createIndex({
       customerId: 1,
@@ -75,9 +67,7 @@ const setupDatabase = async () => {
       packageId: 1,
     });
 
-    // ==============================
-    // 4. Payments Indexes
-    // ==============================
+   
 
     await db.collection("payments").createIndex({
       bookingId: 1,
@@ -122,9 +112,7 @@ const setupDatabase = async () => {
       createdAt: -1,
     });
 
-    // ==============================
-    // 6. Manager Applications Indexes
-    // ==============================
+    
 
     await db.collection("managerApplications").createIndex(
       { userId: 1 },
